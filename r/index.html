@@ -4,15 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Leave a review / Rezension schreiben</title>
+<title>DaKoCreatives</title>
 <!--
-  DaKoCreatives — Review-Weiche  |  Version 1.1  |  Stand: 2026-10-31
+  DaKoCreatives — Review- und Buch-Weiche  |  Version 1.2  |  Stand: 2026-11-30
   Eine einzige Datei fuer ALLE Buecher. Kennung als Query-Parameter:
-      /r/?a=B0GZPDVFBC        (ASIN, fuer Live-Buecher)
-      /r/?i=9798166365248     (ISBN, fuer Cover vor der ASIN-Vergabe)
+      /r/?a=B0GZPDVFBC        Rezension (ASIN, fuer Live-Buecher)
+      /r/?i=9798166365248     Rezension (ISBN, fuer Cover vor der ASIN-Vergabe)
+      /r/?b=B0GZPDVFBC        Produktseite des Buches (ASIN oder ISBN) - Cross-Sell-QR
+      /r/?s=mindful           Serienseite (Schluessel aus r/series_map.json); ?s=all = alle Titel
   ISBN -> ASIN steht in r/isbn_map.json. Fehlt der Eintrag noch, fuehrt die
   Seite zur Amazon-Suche nach der ISBN (findet das Buch, sobald es live ist).
+  Serie ohne Serien-ASIN -> Amazon-Suche nach Serienname + DaKoCreatives.
   Changelog:
+    1.2  Cross-Sell: ?b= (Produktseite) und ?s= (Serienseite, series_map.json);
+         Review-Pfade ?a=/?i= unveraendert
     1.1  ISBN-Parameter ?i= mit Zuordnung isbn_map.json + Suchfallback;
          ISBN-13 auch ueber ?a= (Interior-QR der PuzzleSuite)
     1.0  Erstversion: Zeitzonen-Weiche + Sprachfallback + manuelle Auswahl
@@ -132,7 +137,9 @@
       other:"Anderes Land wählen",
       errhead:"Link unvollständig",
       errbody:"Diesem Link fehlt die Buchkennung. Bitte scannen Sie den QR-Code im Buch noch einmal, oder suchen Sie das Buch direkt bei Amazon und nutzen Sie dort „Rezension schreiben“.",
-      note:"Hinweis: Amazon verlangt für Rezensionen ein Mindestmaß an Einkäufen im jeweiligen Land."
+      note:"Hinweis: Amazon verlangt für Rezensionen ein Mindestmaß an Einkäufen im jeweiligen Land.",
+      headb:"Buch ansehen", subb:"Sie werden gleich zu Amazon weitergeleitet, wo Sie dieses Buch ansehen können.", ctab:"Buch öffnen auf %s",
+      heads:"Die ganze Reihe", subs:"Sie werden gleich zu Amazon weitergeleitet, wo Sie alle Bücher der Reihe finden.", ctass:"Reihe öffnen auf %s"
     },
     fr:{
       pend:"Vous allez être redirigé vers Amazon. Ouvrez le livre et utilisez « Rédiger un avis ».",
@@ -145,7 +152,9 @@
       other:"Choisir un autre pays",
       errhead:"Lien incomplet",
       errbody:"Il manque l'identifiant du livre dans ce lien. Merci de scanner à nouveau le code QR du livre, ou de rechercher le livre sur Amazon et d'utiliser « Rédiger un avis ».",
-      note:"Remarque : Amazon exige un montant minimum d'achats dans chaque pays avant de pouvoir publier des avis."
+      note:"Remarque : Amazon exige un montant minimum d'achats dans chaque pays avant de pouvoir publier des avis.",
+      headb:"Voir le livre", subb:"Vous allez être redirigé vers Amazon, où vous pourrez découvrir ce livre.", ctab:"Ouvrir le livre sur %s",
+      heads:"Toute la série", subs:"Vous allez être redirigé vers Amazon, où vous trouverez tous les livres de la série.", ctass:"Ouvrir la série sur %s"
     },
     en:{
       pend:"You are being taken to Amazon. Open the book there and use “Write a customer review”.",
@@ -158,7 +167,9 @@
       other:"Choose a different country",
       errhead:"Incomplete link",
       errbody:"This link is missing the book identifier. Please scan the QR code in the book again, or find the book on Amazon and use “Write a review” there.",
-      note:"Note: Amazon requires a minimum amount of purchases in each country before you can post reviews."
+      note:"Note: Amazon requires a minimum amount of purchases in each country before you can post reviews.",
+      headb:"View this book", subb:"You are being taken to Amazon, where you can view this book.", ctab:"Open the book on %s",
+      heads:"See the whole series", subs:"You are being taken to Amazon, where you can find every book in the series.", ctass:"Open the series on %s"
     }
   };
 
@@ -192,6 +203,10 @@
   var isbn = (q.get("i") || q.get("isbn") || "").replace(/[^0-9Xx]/g, "").toUpperCase();
   // Interior-QR aus der PuzzleSuite nutzt immer ?a=; steht dort eine ISBN-13, als ISBN behandeln.
   if (!isbn && /^97[89][0-9]{10}$/.test(asin)) { isbn = asin; asin = ""; }
+  // Cross-Sell (v1.2): ?b= Produktseite (ASIN oder ISBN), ?s= Serienseite
+  var book = (q.get("b") || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+  var ser  = (q.get("s") || "").replace(/[^0-9A-Za-z_-]/g, "").toLowerCase();
+  var MODE = book ? "b" : (ser ? "s" : "a");
 
   function fail(){
     var box = document.getElementById("app");
@@ -211,7 +226,36 @@
   var ASIN_RE = /^[A-Z0-9]{10}$/;
   var ISBN_RE = /^(97[89][0-9]{10}|[0-9]{9}[0-9X])$/;
 
-  if (ASIN_RE.test(asin)){
+  function dpUrl(domain, a){
+    return "https://www." + domain + "/dp/" + encodeURIComponent(a);
+  }
+  function getJson(f){
+    return fetch(f, {cache:"no-store"})
+      .then(function(r){ return r.ok ? r.json() : {}; })
+      .catch(function(){ return {}; });
+  }
+
+  if (MODE === "b"){
+    if (/^97[89][0-9]{10}$/.test(book)){
+      getJson("isbn_map.json").then(function(m){
+        var a = String((m && m[book]) || "").toUpperCase();
+        if (ASIN_RE.test(a)) run(function(d){ return dpUrl(d, a); }, false);
+        else run(function(d){ return searchUrl(d, book); }, false);
+      });
+    } else if (ASIN_RE.test(book)){
+      run(function(d){ return dpUrl(d, book); }, false);
+    } else { fail(); }
+  } else if (MODE === "s"){
+    getJson("series_map.json").then(function(m){
+      var e = m && m[ser];
+      if (!e){ e = m && m["all"]; }
+      if (!e){ fail(); return; }
+      var sa = String(e.asin || "").toUpperCase();
+      var term = e.search || ((e.name || "") + " DaKoCreatives");
+      if (ASIN_RE.test(sa)) run(function(d){ return dpUrl(d, sa); }, false);
+      else run(function(d){ return searchUrl(d, term); }, false);
+    });
+  } else if (ASIN_RE.test(asin)){
     run(function(d){ return reviewUrl(d, asin); }, false);
   } else if (ISBN_RE.test(isbn)){
     fetch("isbn_map.json", {cache:"no-store"})
@@ -230,12 +274,15 @@
   var market = pickMarket();
   var target = urlFor(market);
 
-  document.getElementById("head").textContent = t.head;
-  document.getElementById("sub").textContent  = pending ? t.pend : t.sub;
+  var H = MODE === "b" ? t.headb : (MODE === "s" ? t.heads : t.head);
+  var S = MODE === "b" ? t.subb  : (MODE === "s" ? t.subs  : (pending ? t.pend : t.sub));
+  var C = MODE === "b" ? t.ctab  : (MODE === "s" ? t.ctass : (pending ? t.ctas : t.cta));
+  document.getElementById("head").textContent = H;
+  document.getElementById("sub").textContent  = S;
 
   var go = document.getElementById("go");
   go.href = target;
-  go.textContent = (pending ? t.ctas : t.cta).replace("%s", market);
+  go.textContent = C.replace("%s", market);
 
   document.getElementById("othersum").textContent = t.other;
 
