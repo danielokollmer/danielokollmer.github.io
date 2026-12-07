@@ -1,10 +1,11 @@
 {
-  "_doc": "DaKoCreatives Serien-Weiche v1.0 - Schluessel ?s= -> Serienname + Serien-ASIN (KDP 'View on Amazon'). Ohne ASIN: Amazon-Suche nach search bzw. Name + DaKoCreatives. Stand 2026-11-30.",
+  "_doc":     "DaKoCreatives Serien-Weiche v1.1 - Schluessel ?s= -> Serienname + Serien-ASIN (KDP 'View on Amazon'). Ohne ASIN: Amazon-Suche nach search bzw. Name + DaKoCreatives. Stand 2026-12-07. Changelog: 1.1 Serien-ASINs cipher/tiles/faiths, neue Serie buffet.",
   "all":      {"name": "DaKoCreatives", "asin": "", "search": "DaKoCreatives"},
   "mindful":  {"name": "Mindful Discovery", "asin": "B0GGXQKM3C"},
   "midnight": {"name": "Midnight Mischief", "asin": "B0HSNJHZTM"},
-  "cipher":   {"name": "Cipher Club", "asin": "", "search": "Cipher Club Cryptogram DaKoCreatives"},
-  "tiles":    {"name": "Tiny Tile Escapes", "asin": "", "search": "Tiny Tile Escapes Color by Number DaKoCreatives"},
-  "faiths":   {"name": "Word Search Series: Faiths of the World", "asin": "", "search": "Faiths of the World Word Search DaKoFaith"},
-  "minutes":  {"name": "Minutes of Mischief", "asin": "", "search": "Meeting Notes DaKoCreatives"}
+  "cipher":   {"name": "Cipher Club", "asin": "B0HJQN6YM6"},
+  "tiles":    {"name": "Tiny Tile Escapes", "asin": "B0HMZLN7N5"},
+  "faiths":   {"name": "Word Search Series: Faiths of the World", "asin": "B0HJC726CP"},
+  "minutes":  {"name": "Minutes of Mischief", "asin": "", "search": "Meeting Notes DaKoCreatives"},
+  "buffet":   {"name": "Puzzle Buffet", "asin": "B0HV48Z9WR"}
 }
